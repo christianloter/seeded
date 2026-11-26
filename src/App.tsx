@@ -175,7 +175,7 @@ function buildQueue(
 function modeLabel(mode: Mode): string {
   switch (mode) {
     case "encode":
-      return "Meet this verse";
+      return "Plant this verse";
     case "cloze":
       return "Fill the missing words";
     case "initials":
@@ -599,7 +599,7 @@ export default function App() {
                     className="btn accent"
                     onClick={onEncodeContinue}
                   >
-                    I’ve met this verse
+                    Plant this verse
                   </button>
                 </div>
               </>
