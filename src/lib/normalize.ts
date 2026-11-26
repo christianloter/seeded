@@ -159,3 +159,49 @@ export function clozeAnswersMatch(attempt: string, answers: string[]): boolean {
   }
   return answers.every((a, i) => normalizeText(a) === parts[i]);
 }
+
+/** First-letter skeleton: "T L i m s; I s n w." */
+export function buildInitials(text: string): string {
+  return text
+    .split(/(\s+)/)
+    .map((chunk) => {
+      if (!/[A-Za-z]/.test(chunk)) return chunk;
+      const letters = chunk.match(/[A-Za-z']/g) ?? [];
+      if (letters.length === 0) return chunk;
+      const first = letters[0];
+      const rest = letters
+        .slice(1)
+        .map((ch) => (/[A-Za-z]/.test(ch) ? "_" : ch))
+        .join("");
+      const punct = chunk.replace(/[A-Za-z']/g, "");
+      return first + rest + punct;
+    })
+    .join("");
+}
+
+export function tokenizeWords(text: string): string[] {
+  return text.match(/[A-Za-z']+/g) ?? [];
+}
+
+/** Deterministic shuffle for word-order puzzles. */
+export function shuffleWords(words: string[], seed: number): string[] {
+  const arr = [...words];
+  let x = seed % 2147483647 || 1;
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    x = (x * 48271) % 2147483647;
+    const j = x % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  // Avoid accidental identity shuffle on short lists
+  if (arr.length > 1 && arr.every((w, i) => w === words[i])) {
+    [arr[0], arr[arr.length - 1]] = [arr[arr.length - 1], arr[0]];
+  }
+  return arr;
+}
+
+export function wordsInOrder(attempt: string[], expected: string[]): boolean {
+  if (attempt.length !== expected.length) return false;
+  return attempt.every(
+    (w, i) => normalizeText(w) === normalizeText(expected[i]),
+  );
+}
