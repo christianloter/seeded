@@ -47,47 +47,42 @@ type QueueItem = {
 };
 
 const SESSION_SIZE = 8;
-
 const BOOKS = Array.from(new Set(VERSES.map((v) => v.book))).sort();
 
-function LogoMark() {
+function LogoMark({ className = "logo-mark" }: { className?: string }) {
   return (
-    <svg
-      className="logo-mark"
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-      role="img"
-    >
-      <title>Seed sprouting</title>
-      {/* soil */}
-      <ellipse cx="32" cy="50" rx="18" ry="6" fill="#6b4f2e" opacity="0.35" />
-      {/* seed */}
-      <ellipse cx="32" cy="44" rx="7" ry="5" fill="#6b4f2e" />
-      {/* sprout stem */}
+    <svg className={className} viewBox="0 0 64 64" aria-hidden="true">
+      <ellipse cx="32" cy="50" rx="18" ry="6" fill="#6a5238" opacity="0.35" />
+      <ellipse cx="32" cy="44" rx="7" ry="5" fill="#6a5238" />
       <path
         d="M32 44 C32 36 32 28 32 18"
-        stroke="#3f6b3a"
+        stroke="#2f5d32"
         strokeWidth="3"
         fill="none"
         strokeLinecap="round"
       />
-      {/* leaves */}
       <path
         d="M32 28 C24 26 18 20 20 14 C28 16 32 22 32 28Z"
-        fill="#3f6b3a"
+        fill="#2f5d32"
       />
       <path
         d="M32 24 C40 22 46 16 44 10 C36 12 32 18 32 24Z"
-        fill="#2f522c"
+        fill="#234826"
       />
     </svg>
   );
 }
 
-function pickMode(p: VerseProgress, verseId: string): {
-  mode: Mode;
-  skill: "text" | "reference";
-} {
+function hash(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return h;
+}
+
+function pickMode(
+  p: VerseProgress,
+  verseId: string,
+): { mode: Mode; skill: "text" | "reference" } {
   if (!p.introduced || p.level === 0) {
     return { mode: "encode", skill: "text" };
   }
@@ -125,18 +120,8 @@ function pickMode(p: VerseProgress, verseId: string): {
   return { mode: "refbuild", skill: "reference" };
 }
 
-function hash(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0;
-  return h;
-}
-
-function buildQueue(
-  progress: ProgressMap,
-  deckFilter?: DeckId,
-): QueueItem[] {
+function buildQueue(progress: ProgressMap, deckFilter?: DeckId): QueueItem[] {
   const pool = deckFilter ? versesInDeck(deckFilter) : [...VERSES];
-
   const scored = pool.map((verse) => {
     const p = progress[verse.id];
     const { mode, skill } = pickMode(p, verse.id);
@@ -168,29 +153,56 @@ function buildQueue(
     if (selected.some((x) => x.verse.id === s.verse.id)) continue;
     selected.push({ verse: s.verse, mode: s.mode, skill: s.skill });
   }
-
   return selected;
 }
 
-function modeLabel(mode: Mode): string {
+function modeCopy(mode: Mode): { title: string; doThis: string } {
   switch (mode) {
     case "encode":
-      return "Plant this verse";
+      return {
+        title: "Plant this verse",
+        doThis: "Read it aloud once or twice. Notice the words and the address.",
+      };
     case "cloze":
-      return "Fill the missing words";
+      return {
+        title: "Fill the blanks",
+        doThis: "Type the missing words in order, separated by commas.",
+      };
     case "initials":
-      return "First letters — rebuild the verse";
+      return {
+        title: "First letters",
+        doThis: "Use the first letters as a trail. Type the full verse.",
+      };
     case "order":
-      return "Tap the words in order";
+      return {
+        title: "Word order",
+        doThis: "Tap the words below in the correct order.",
+      };
     case "text":
-      return "From the reference — type the words";
+      return {
+        title: "Type the verse",
+        doThis: "Look only at the reference. Type the verse from memory.",
+      };
     case "listen":
-      return "Hear the reference — write the verse";
+      return {
+        title: "Listen & write",
+        doThis: "Hear the reference, then write the verse. No peeking at the address.",
+      };
     case "reference":
-      return "From the words — the address";
+      return {
+        title: "Name the address",
+        doThis: "Type the book, chapter, and verse (example: John 3:5).",
+      };
     case "refbuild":
-      return "Build book · chapter · verse";
+      return {
+        title: "Build the address",
+        doThis: "Choose the book, then enter chapter and verse numbers.",
+      };
   }
+}
+
+function skillLabel(skill: "text" | "reference"): string {
+  return skill === "text" ? "Wording" : "Address";
 }
 
 function speakReference(verse: Verse) {
@@ -207,10 +219,10 @@ function speakReference(verse: Verse) {
   window.speechSynthesis.speak(utter);
 }
 
-function gradeTextAttempt(answer: string, target: string): {
-  feedback: { ok: boolean; detail: string };
-  autoGrade: Grade;
-} {
+function gradeTextAttempt(
+  answer: string,
+  target: string,
+): { feedback: { ok: boolean; detail: string }; autoGrade: Grade } {
   const sim = textSimilarity(answer, target);
   const exact = textsMatch(answer, target);
   const ok = exact || sim >= 0.92;
@@ -219,12 +231,12 @@ function gradeTextAttempt(answer: string, target: string): {
     feedback: {
       ok: ok || hard,
       detail: exact
-        ? "Exact wording — well held."
+        ? "Exact wording."
         : ok
-          ? "Close enough — the sense is true. Glance the precise KJV below."
+          ? "Very close — check the precise KJV below."
           : hard
-            ? "You have much of it. Compare with the verse, then grade honestly."
-            : "Not yet. Read it once more, then try again next time.",
+            ? "Partially there. Compare, then grade honestly."
+            : "Not yet. Read it once, then continue.",
     },
     autoGrade: exact ? "easy" : ok ? "good" : hard ? "hard" : "again",
   };
@@ -254,15 +266,20 @@ export default function App() {
 
   const stats = useMemo(() => {
     const values = Object.values(progress);
-    const seeded = values.filter(isSeeded).length;
-    const due = values.filter(
-      (p) => isDue(p.text) || isDue(p.reference) || !p.introduced,
-    ).length;
-    const introduced = values.filter((p) => p.introduced).length;
-    return { seeded, due, introduced, total: VERSES.length };
+    return {
+      seeded: values.filter(isSeeded).length,
+      due: values.filter(
+        (p) => isDue(p.text) || isDue(p.reference) || !p.introduced,
+      ).length,
+      introduced: values.filter((p) => p.introduced).length,
+      total: VERSES.length,
+    };
   }, [progress]);
 
   const current = queue[index];
+  const copy = current ? modeCopy(current.mode) : null;
+  const progressPct =
+    queue.length === 0 ? 0 : Math.round(((index + (revealed ? 1 : 0)) / queue.length) * 100);
 
   const cloze = useMemo(() => {
     if (!current || current.mode !== "cloze") return null;
@@ -291,9 +308,7 @@ export default function App() {
   }, [orderWords, index]);
 
   useEffect(() => {
-    if (current?.mode === "listen") {
-      speakReference(current.verse);
-    }
+    if (current?.mode === "listen") speakReference(current.verse);
     if (current?.mode === "refbuild") {
       setRefBook("");
       setRefChapter("");
@@ -304,16 +319,6 @@ export default function App() {
   function persist(next: ProgressMap) {
     setProgress(next);
     saveProgress(next);
-  }
-
-  function startSession(deckId?: DeckId) {
-    const q = buildQueue(progress, deckId);
-    if (q.length === 0) return;
-    setQueue(q);
-    setIndex(0);
-    resetCardState();
-    setSessionStats({ reviewed: 0, seededGain: 0 });
-    setScreen("session");
   }
 
   function resetCardState() {
@@ -327,14 +332,23 @@ export default function App() {
     setRefVerse("");
   }
 
+  function startSession(deckId?: DeckId) {
+    const q = buildQueue(progress, deckId);
+    if (q.length === 0) return;
+    setQueue(q);
+    setIndex(0);
+    resetCardState();
+    setSessionStats({ reviewed: 0, seededGain: 0 });
+    setScreen("session");
+  }
+
   function updateProgress(
     verseId: string,
     mut: (p: VerseProgress) => VerseProgress,
   ) {
     const before = progress[verseId];
     const after = mut(before);
-    const next = { ...progress, [verseId]: after };
-    persist(next);
+    persist({ ...progress, [verseId]: after });
     return { before, after };
   }
 
@@ -347,13 +361,6 @@ export default function App() {
     setIndex((i) => i + 1);
   }
 
-  function onEncodeContinue() {
-    if (!current) return;
-    updateProgress(current.verse.id, (p) => markIntroduced(p));
-    setSessionStats((s) => ({ ...s, reviewed: s.reviewed + 1 }));
-    advance();
-  }
-
   function finishCheck(
     okFeedback: { ok: boolean; detail: string },
     grade: Grade,
@@ -361,6 +368,13 @@ export default function App() {
     setFeedback(okFeedback);
     setAutoGrade(grade);
     setRevealed(true);
+  }
+
+  function onEncodeContinue() {
+    if (!current) return;
+    updateProgress(current.verse.id, (p) => markIntroduced(p));
+    setSessionStats((s) => ({ ...s, reviewed: s.reviewed + 1 }));
+    advance();
   }
 
   function checkAnswer() {
@@ -373,7 +387,7 @@ export default function App() {
         {
           ok,
           detail: ok
-            ? "Those words are planted."
+            ? "Missing words restored."
             : `Missing words: ${cloze.answers.join(" · ")}`,
         },
         ok ? "good" : "again",
@@ -381,7 +395,11 @@ export default function App() {
       return;
     }
 
-    if (current.mode === "initials" || current.mode === "text" || current.mode === "listen") {
+    if (
+      current.mode === "initials" ||
+      current.mode === "text" ||
+      current.mode === "listen"
+    ) {
       const result = gradeTextAttempt(answer, v.text);
       finishCheck(result.feedback, result.autoGrade);
       return;
@@ -394,7 +412,7 @@ export default function App() {
         {
           ok,
           detail: ok
-            ? "Right order — the verse holds together."
+            ? "Correct order."
             : `Order: ${expected.join(" · ")}`,
         },
         ok ? "good" : "again",
@@ -408,8 +426,8 @@ export default function App() {
         {
           ok,
           detail: ok
-            ? "Book, chapter, and verse — locked in."
-            : `The address is ${formatReference(v)}.`,
+            ? "Address correct."
+            : `Correct address: ${formatReference(v)}`,
         },
         ok ? "good" : "again",
       );
@@ -417,9 +435,6 @@ export default function App() {
     }
 
     if (current.mode === "refbuild") {
-      const attempt = `${refBook} ${refChapter}:${refVerse}${
-        v.verseEnd && v.verseEnd !== v.verse ? `-${v.verseEnd}` : ""
-      }`;
       const bookOk = normalizeBook(refBook) === normalizeBook(v.book);
       const chapterOk = Number(refChapter) === v.chapter;
       const verseOk = Number(refVerse) === v.verse;
@@ -428,13 +443,11 @@ export default function App() {
         {
           ok,
           detail: ok
-            ? "Address built correctly."
-            : `The address is ${formatReference(v)}.`,
+            ? "Address correct."
+            : `Correct address: ${formatReference(v)}`,
         },
         ok ? "good" : "again",
       );
-      // keep attempt for debugging clarity
-      setAnswer(attempt);
     }
   }
 
@@ -444,10 +457,10 @@ export default function App() {
     const { after } = updateProgress(current.verse.id, (p) =>
       applyGrade(p, current.skill, grade),
     );
-    const seededAfter = isSeeded(after);
     setSessionStats((s) => ({
       reviewed: s.reviewed + 1,
-      seededGain: s.seededGain + (!seededBefore && seededAfter ? 1 : 0),
+      seededGain:
+        s.seededGain + (!seededBefore && isSeeded(after) ? 1 : 0),
     }));
     advance();
   }
@@ -474,68 +487,90 @@ export default function App() {
     });
   }
 
-  const showTextReveal =
+  const showVerseAfter =
     current &&
     (current.mode === "text" ||
       current.mode === "initials" ||
       current.mode === "listen" ||
-      current.mode === "order");
+      current.mode === "order" ||
+      current.mode === "cloze");
 
   return (
     <div className="app-shell">
       {screen === "home" && (
         <>
-          <header className="brand">
-            <div className="brand-row">
+          <div className="topbar">
+            <div className="brand-lockup">
               <LogoMark />
-              <h1 className="brand-mark">Seeded</h1>
+              <h1 className="brand-word">Seeded</h1>
             </div>
-            <p className="brand-line">
-              Hide the Word in your heart — wording and address, until both come
-              without looking.
-            </p>
-            <p className="brand-why">
-              Named for planting Scripture (Psalm 119:11). The mark is a seed
-              sprouting — olive for growth, soil brown for where it’s buried.
-            </p>
-          </header>
-
-          <div className="ways-row" aria-label="Ways you will practice">
-            <span className="way-pill">Fill blanks</span>
-            <span className="way-pill">First letters</span>
-            <span className="way-pill">Word order</span>
-            <span className="way-pill">Type the verse</span>
-            <span className="way-pill">Listen & write</span>
-            <span className="way-pill">Build the address</span>
+            <span className="kjv-tag">KJV</span>
           </div>
 
-          <div className="stats-row">
-            <div className="stat">
-              <strong>{stats.seeded}</strong>
-              <span>living in memory</span>
+          <section className="hero">
+            <h2>Scripture in the heart</h2>
+            <p>
+              Learn the words and the address — until you can quote without
+              looking it up.
+            </p>
+          </section>
+
+          <div className="summary">
+            <div className="summary-main">
+              <p className="label">Ready now</p>
+              <p className="big">{stats.due}</p>
+              <p className="sub">
+                {stats.due === 0
+                  ? "Nothing due — practice a path below."
+                  : "Verses waiting in today’s handful"}
+              </p>
             </div>
-            <div className="stat">
-              <strong>{stats.due}</strong>
-              <span>ready today</span>
-            </div>
-            <div className="stat">
-              <strong>
-                {stats.introduced}/{stats.total}
-              </strong>
-              <span>verses met</span>
+            <div className="summary-side">
+              <p className="label">Progress</p>
+              <div className="row">
+                <span className="sub">In memory</span>
+                <strong>{stats.seeded}</strong>
+              </div>
+              <div className="row">
+                <span className="sub">Started</span>
+                <strong>
+                  {stats.introduced}/{stats.total}
+                </strong>
+              </div>
             </div>
           </div>
 
-          <button
-            type="button"
-            className="primary-cta"
-            onClick={() => startSession()}
-          >
-            Begin today’s handful
-          </button>
+          <div className="cta-stack">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => startSession()}
+            >
+              {stats.introduced === 0
+                ? "Start your first handful"
+                : "Continue today’s handful"}
+            </button>
+          </div>
 
-          <div className="section-label">Paths</div>
-          <div className="deck-list">
+          <div className="how">
+            <p className="label">How it works</p>
+            <ol>
+              <li>
+                <strong>Plant</strong> a verse — read it once.
+              </li>
+              <li>
+                <strong>Practice</strong> with short drills (blanks, order,
+                typing, listening).
+              </li>
+              <li>
+                <strong>Prove both</strong> — the wording and the
+                book/chapter/verse.
+              </li>
+            </ol>
+          </div>
+
+          <p className="section-head">Paths</p>
+          <div className="path-list">
             {DECKS.map((deck) => {
               const verses = versesInDeck(deck.id);
               const seeded = verses.filter((v) =>
@@ -545,15 +580,18 @@ export default function App() {
                 <button
                   key={deck.id}
                   type="button"
-                  className="deck-card"
+                  className="path-item"
                   onClick={() => startSession(deck.id)}
                 >
                   <div>
                     <h3>{deck.name}</h3>
                     <p>{deck.blurb}</p>
                   </div>
-                  <div className="deck-meta">
-                    {seeded}/{verses.length} seeded
+                  <div className="path-meta">
+                    <strong>
+                      {seeded}/{verses.length}
+                    </strong>
+                    seeded
                   </div>
                 </button>
               );
@@ -564,36 +602,38 @@ export default function App() {
         </>
       )}
 
-      {screen === "session" && current && (
+      {screen === "session" && current && copy && (
         <div className="session">
-          <div className="session-top">
+          <div className="session-bar">
             <button
               type="button"
-              className="quiet-btn"
+              className="link-btn"
               onClick={() => setScreen("home")}
             >
               ← Home
             </button>
-            <div className="progress-pip">
-              {index + 1} of {queue.length}
+            <div className="session-count">
+              {index + 1} / {queue.length}
             </div>
           </div>
+          <div className="track" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, progressPct)}%` }} />
+          </div>
 
-          <div className="mode-chip">{modeLabel(current.mode)}</div>
+          <div className="drill-card">
+            <div className="drill-meta">
+              <span className="chip">{copy.title}</span>
+              <span className="chip quiet">{skillLabel(current.skill)}</span>
+            </div>
+            <p className="instruction">{copy.doThis}</p>
 
-          <div className="verse-stage">
             {current.mode === "encode" && (
               <>
-                <p className="prompt-kicker">Read aloud once or twice</p>
                 <h2 className="reference-hero">
                   {formatReference(current.verse)}
                 </h2>
                 <p className="verse-body">{current.verse.text}</p>
-                <p className="hint">
-                  Notice both the words and the address — you’ll need each
-                  without the other.
-                </p>
-                <div className="encode-actions">
+                <div className="actions">
                   <button
                     type="button"
                     className="btn accent"
@@ -607,20 +647,17 @@ export default function App() {
 
             {current.mode === "cloze" && cloze && (
               <>
-                <p className="prompt-kicker">
+                <p className="reference-hero" style={{ fontSize: "1.2rem" }}>
                   {formatReference(current.verse)}
                 </p>
                 <p className="verse-body">{cloze.prompt}</p>
-                <p className="hint">
-                  Type the missing words in order, separated by commas.
-                </p>
                 {!revealed && (
                   <>
                     <textarea
                       className="field"
                       value={answer}
                       onChange={(e) => setAnswer(e.target.value)}
-                      placeholder="word, word, word…"
+                      placeholder="missing, words, here…"
                       autoFocus
                     />
                     <div className="actions">
@@ -634,7 +671,7 @@ export default function App() {
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn ghost"
                         onClick={() =>
                           finishCheck(
                             {
@@ -645,7 +682,7 @@ export default function App() {
                           )
                         }
                       >
-                        Reveal
+                        Show answer
                       </button>
                     </div>
                   </>
@@ -655,20 +692,17 @@ export default function App() {
 
             {current.mode === "initials" && initials && (
               <>
-                <p className="prompt-kicker">
+                <p className="reference-hero" style={{ fontSize: "1.2rem" }}>
                   {formatReference(current.verse)}
                 </p>
                 <p className="verse-body initials">{initials}</p>
-                <p className="hint">
-                  Use the first letters as a trail — type the full verse.
-                </p>
                 {!revealed && (
                   <>
                     <textarea
                       className="field"
                       value={answer}
                       onChange={(e) => setAnswer(e.target.value)}
-                      placeholder="The full wording…"
+                      placeholder="Type the full verse…"
                       autoFocus
                     />
                     <div className="actions">
@@ -678,11 +712,11 @@ export default function App() {
                         onClick={checkAnswer}
                         disabled={!answer.trim()}
                       >
-                        Check wording
+                        Check
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn ghost"
                         onClick={() =>
                           finishCheck(
                             { ok: false, detail: current.verse.text },
@@ -690,7 +724,7 @@ export default function App() {
                           )
                         }
                       >
-                        Reveal
+                        Show answer
                       </button>
                     </div>
                   </>
@@ -700,13 +734,12 @@ export default function App() {
 
             {current.mode === "order" && (
               <>
-                <p className="prompt-kicker">
+                <p className="reference-hero" style={{ fontSize: "1.2rem" }}>
                   {formatReference(current.verse)}
                 </p>
-                <p className="hint">Build the verse by tapping words in order.</p>
                 <div className="word-bank">
                   {orderPicked.map((w, i) => (
-                    <span key={`${w}-${i}`} className="word-chip placed">
+                    <span key={`${w}-p-${i}`} className="word-chip placed">
                       {w}
                     </span>
                   ))}
@@ -716,7 +749,7 @@ export default function App() {
                     <div className="word-bank">
                       {orderWords.map((w, i) => (
                         <button
-                          key={`${w}-${i}`}
+                          key={`${w}-b-${i}`}
                           type="button"
                           className={`word-chip ${orderUsed[i] ? "used" : ""}`}
                           onClick={() => pickOrderWord(i)}
@@ -729,7 +762,7 @@ export default function App() {
                     <div className="actions">
                       <button
                         type="button"
-                        className="btn"
+                        className="btn ghost"
                         onClick={undoOrderWord}
                         disabled={orderPicked.length === 0}
                       >
@@ -744,11 +777,11 @@ export default function App() {
                           tokenizeWords(current.verse.text).length
                         }
                       >
-                        Check order
+                        Check
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn ghost"
                         onClick={() =>
                           finishCheck(
                             {
@@ -761,7 +794,7 @@ export default function App() {
                           )
                         }
                       >
-                        Reveal
+                        Show answer
                       </button>
                     </div>
                   </>
@@ -771,7 +804,6 @@ export default function App() {
 
             {current.mode === "text" && (
               <>
-                <p className="prompt-kicker">Type the verse</p>
                 <h2 className="reference-hero">
                   {formatReference(current.verse)}
                 </h2>
@@ -781,7 +813,7 @@ export default function App() {
                       className="field"
                       value={answer}
                       onChange={(e) => setAnswer(e.target.value)}
-                      placeholder="The words…"
+                      placeholder="Type the verse…"
                       autoFocus
                     />
                     <div className="actions">
@@ -791,11 +823,11 @@ export default function App() {
                         onClick={checkAnswer}
                         disabled={!answer.trim()}
                       >
-                        Check wording
+                        Check
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn ghost"
                         onClick={() =>
                           finishCheck(
                             { ok: false, detail: current.verse.text },
@@ -803,7 +835,7 @@ export default function App() {
                           )
                         }
                       >
-                        Reveal
+                        Show answer
                       </button>
                     </div>
                   </>
@@ -813,10 +845,6 @@ export default function App() {
 
             {current.mode === "listen" && (
               <>
-                <p className="prompt-kicker">Ears first</p>
-                <p className="hint">
-                  Listen for the address, then write the verse from memory.
-                </p>
                 {!revealed && (
                   <>
                     <div className="actions">
@@ -825,14 +853,14 @@ export default function App() {
                         className="btn accent"
                         onClick={() => speakReference(current.verse)}
                       >
-                        Hear reference again
+                        Play reference
                       </button>
                     </div>
                     <textarea
                       className="field"
                       value={answer}
                       onChange={(e) => setAnswer(e.target.value)}
-                      placeholder="The words…"
+                      placeholder="Type the verse…"
                       autoFocus
                     />
                     <div className="actions">
@@ -842,11 +870,11 @@ export default function App() {
                         onClick={checkAnswer}
                         disabled={!answer.trim()}
                       >
-                        Check wording
+                        Check
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn ghost"
                         onClick={() =>
                           finishCheck(
                             {
@@ -857,7 +885,7 @@ export default function App() {
                           )
                         }
                       >
-                        Reveal
+                        Show answer
                       </button>
                     </div>
                   </>
@@ -867,11 +895,7 @@ export default function App() {
 
             {current.mode === "reference" && (
               <>
-                <p className="prompt-kicker">Where is this written?</p>
                 <p className="verse-body">{current.verse.text}</p>
-                <p className="hint">
-                  Book, chapter, and verse — e.g. John 3:5 or Acts 2:38–39
-                </p>
                 {!revealed && (
                   <>
                     <input
@@ -891,22 +915,22 @@ export default function App() {
                         onClick={checkAnswer}
                         disabled={!answer.trim()}
                       >
-                        Check address
+                        Check
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn ghost"
                         onClick={() =>
                           finishCheck(
                             {
                               ok: false,
-                              detail: `The address is ${formatReference(current.verse)}.`,
+                              detail: `Correct address: ${formatReference(current.verse)}`,
                             },
                             "again",
                           )
                         }
                       >
-                        Reveal
+                        Show answer
                       </button>
                     </div>
                   </>
@@ -916,12 +940,7 @@ export default function App() {
 
             {current.mode === "refbuild" && (
               <>
-                <p className="prompt-kicker">Build the address</p>
                 <p className="verse-body">{current.verse.text}</p>
-                <p className="hint">
-                  Choose book, then chapter, then verse number — not a guess
-                  from a list of whole references.
-                </p>
                 {!revealed && (
                   <>
                     <div className="ref-builder">
@@ -968,22 +987,22 @@ export default function App() {
                         onClick={checkAnswer}
                         disabled={!refBook || !refChapter || !refVerse}
                       >
-                        Check address
+                        Check
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn ghost"
                         onClick={() =>
                           finishCheck(
                             {
                               ok: false,
-                              detail: `The address is ${formatReference(current.verse)}.`,
+                              detail: `Correct address: ${formatReference(current.verse)}`,
                             },
                             "again",
                           )
                         }
                       >
-                        Reveal
+                        Show answer
                       </button>
                     </div>
                   </>
@@ -1002,13 +1021,13 @@ export default function App() {
                       {formatReference(current.verse)}
                     </div>
                   )}
-                  {showTextReveal && (
-                    <p style={{ margin: "8px 0 0", opacity: 0.9 }}>
+                  {showVerseAfter && (
+                    <p style={{ margin: "8px 0 0", opacity: 0.92 }}>
                       {current.verse.text}
                     </p>
                   )}
                 </div>
-                <p className="hint">How well did you know it?</p>
+                <p className="grade-prompt">How well did you know it?</p>
                 <div className="grade-row">
                   <button
                     type="button"
@@ -1016,6 +1035,7 @@ export default function App() {
                     onClick={() => submitGrade("again")}
                   >
                     Again
+                    <small>Missed</small>
                   </button>
                   <button
                     type="button"
@@ -1023,6 +1043,7 @@ export default function App() {
                     onClick={() => submitGrade("hard")}
                   >
                     Hard
+                    <small>Struggled</small>
                   </button>
                   <button
                     type="button"
@@ -1032,6 +1053,7 @@ export default function App() {
                     }
                   >
                     Good
+                    <small>Knew it</small>
                   </button>
                   <button
                     type="button"
@@ -1039,6 +1061,7 @@ export default function App() {
                     onClick={() => submitGrade("easy")}
                   >
                     Easy
+                    <small>Instant</small>
                   </button>
                 </div>
               </>
@@ -1048,32 +1071,32 @@ export default function App() {
       )}
 
       {screen === "done" && (
-        <div className="done-screen">
+        <div className="done">
           <LogoMark />
-          <h2>Seeded for today</h2>
+          <h2>Session complete</h2>
           <p>
-            You held {sessionStats.reviewed} card
-            {sessionStats.reviewed === 1 ? "" : "s"}
+            {sessionStats.reviewed} practiced
             {sessionStats.seededGain > 0
-              ? ` · ${sessionStats.seededGain} newly living in memory`
+              ? ` · ${sessionStats.seededGain} newly in memory`
               : ""}
-            . Different drills, same root — the Word growing quietly.
+            . Come back when the next handful is due.
           </p>
-          <button
-            type="button"
-            className="primary-cta"
-            onClick={() => setScreen("home")}
-          >
-            Return home
-          </button>
-          <div style={{ height: 12 }} />
-          <button
-            type="button"
-            className="primary-cta ghost"
-            onClick={() => startSession()}
-          >
-            Another handful
-          </button>
+          <div className="cta-stack">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setScreen("home")}
+            >
+              Back to home
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => startSession()}
+            >
+              Practice another handful
+            </button>
+          </div>
         </div>
       )}
     </div>
