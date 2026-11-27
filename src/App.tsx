@@ -598,7 +598,11 @@ export default function App() {
             })}
           </div>
 
-          <p className="footnote">King James Version · public domain</p>
+          <p className="footnote">
+            © {new Date().getFullYear()} Christian Loter. All rights reserved.
+            <br />
+            Scripture quotations: King James Version (public domain).
+          </p>
         </>
       )}
 
