@@ -261,14 +261,14 @@ button:disabled {
   margin: 0 0 12px;
 }
 
-.path-list {
+.deck-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
   animation: rise 0.55s ease 0.14s both;
 }
 
-.path-item {
+.deck-item {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 12px;
@@ -282,32 +282,32 @@ button:disabled {
   transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-.path-item:hover {
+.deck-item:hover {
   border-color: rgba(47, 93, 50, 0.35);
   transform: translateY(-1px);
 }
 
-.path-item h3 {
+.deck-item h3 {
   margin: 0;
   font-family: var(--font-verse);
   font-size: 1.15rem;
   font-weight: 600;
 }
 
-.path-item p {
+.deck-item p {
   margin: 3px 0 0;
   color: var(--muted);
   font-size: 0.88rem;
 }
 
-.path-meta {
+.deck-meta {
   text-align: right;
   font-size: 0.8rem;
   color: var(--muted);
   white-space: nowrap;
 }
 
-.path-meta strong {
+.deck-meta strong {
   display: block;
   font-family: var(--font-verse);
   font-size: 1.05rem;

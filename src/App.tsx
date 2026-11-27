@@ -521,7 +521,7 @@ export default function App() {
               <p className="big">{stats.due}</p>
               <p className="sub">
                 {stats.due === 0
-                  ? "Nothing due — practice a path below."
+                  ? "Nothing due — open a deck below."
                   : "Verses waiting in today’s handful"}
               </p>
             </div>
@@ -569,8 +569,8 @@ export default function App() {
             </ol>
           </div>
 
-          <p className="section-head">Paths</p>
-          <div className="path-list">
+          <p className="section-head">Decks</p>
+          <div className="deck-list">
             {DECKS.map((deck) => {
               const verses = versesInDeck(deck.id);
               const seeded = verses.filter((v) =>
@@ -580,14 +580,14 @@ export default function App() {
                 <button
                   key={deck.id}
                   type="button"
-                  className="path-item"
+                  className="deck-item"
                   onClick={() => startSession(deck.id)}
                 >
                   <div>
                     <h3>{deck.name}</h3>
                     <p>{deck.blurb}</p>
                   </div>
-                  <div className="path-meta">
+                  <div className="deck-meta">
                     <strong>
                       {seeded}/{verses.length}
                     </strong>
