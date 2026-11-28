@@ -156,53 +156,74 @@ function buildQueue(progress: ProgressMap, deckFilter?: DeckId): QueueItem[] {
   return selected;
 }
 
-function modeCopy(mode: Mode): { title: string; doThis: string } {
+function modeCopy(mode: Mode): { drill: string; doThis: string } {
   switch (mode) {
     case "encode":
       return {
-        title: "Plant this verse",
+        drill: "Read once",
         doThis: "Read it aloud once or twice. Notice the words and the address.",
       };
     case "cloze":
       return {
-        title: "Fill the blanks",
+        drill: "Fill the blanks",
         doThis: "Type the missing words in order, separated by commas.",
       };
     case "initials":
       return {
-        title: "First letters",
+        drill: "First letters",
         doThis: "Use the first letters as a trail. Type the full verse.",
       };
     case "order":
       return {
-        title: "Word order",
+        drill: "Word order",
         doThis: "Tap the words below in the correct order.",
       };
     case "text":
       return {
-        title: "Type the verse",
+        drill: "Type the verse",
         doThis: "Look only at the reference. Type the verse from memory.",
       };
     case "listen":
       return {
-        title: "Listen & write",
-        doThis: "Hear the reference, then write the verse. No peeking at the address.",
+        drill: "Listen & write",
+        doThis:
+          "Hear the reference, then write the verse. No peeking at the address.",
       };
     case "reference":
       return {
-        title: "Name the address",
+        drill: "Name the address",
         doThis: "Type the book, chapter, and verse (example: John 3:5).",
       };
     case "refbuild":
       return {
-        title: "Build the address",
+        drill: "Build the address",
         doThis: "Choose the book, then enter chapter and verse numbers.",
       };
   }
 }
 
-function skillLabel(skill: "text" | "reference"): string {
-  return skill === "text" ? "Wording" : "Address";
+function phaseChip(mode: Mode, skill: "text" | "reference"): string {
+  if (mode === "encode") return "Plant";
+  return skill === "text" ? "Practice · Wording" : "Practice · Address";
+}
+
+function sortDecks(progress: ProgressMap) {
+  return [...DECKS].sort((a, b) => {
+    const score = (id: DeckId) => {
+      const verses = versesInDeck(id);
+      const rooted = verses.filter((v) => isSeeded(progress[v.id])).length;
+      const started = verses.filter((v) => progress[v.id]?.introduced).length;
+      const due = verses.filter((v) => {
+        const p = progress[v.id];
+        return (
+          p &&
+          (isDue(p.text) || isDue(p.reference) || !p.introduced)
+        );
+      }).length;
+      return due * 1000 + started * 10 + rooted;
+    };
+    return score(b.id) - score(a.id);
+  });
 }
 
 function speakReference(verse: Verse) {
@@ -266,20 +287,32 @@ export default function App() {
 
   const stats = useMemo(() => {
     const values = Object.values(progress);
+    const rooted = values.filter(isSeeded).length;
+    const introduced = values.filter((p) => p.introduced).length;
+    const reviewDue = values.filter(
+      (p) =>
+        p.introduced && (isDue(p.text) || isDue(p.reference)),
+    ).length;
+    const unplanted = values.filter((p) => !p.introduced).length;
+    const handful = buildQueue(progress).length;
     return {
-      seeded: values.filter(isSeeded).length,
-      due: values.filter(
-        (p) => isDue(p.text) || isDue(p.reference) || !p.introduced,
-      ).length,
-      introduced: values.filter((p) => p.introduced).length,
+      rooted,
+      introduced,
+      reviewDue,
+      unplanted,
+      handful,
       total: VERSES.length,
     };
   }, [progress]);
 
+  const sortedDecks = useMemo(() => sortDecks(progress), [progress]);
+
   const current = queue[index];
   const copy = current ? modeCopy(current.mode) : null;
   const progressPct =
-    queue.length === 0 ? 0 : Math.round(((index + (revealed ? 1 : 0)) / queue.length) * 100);
+    queue.length === 0
+      ? 0
+      : Math.round(((index + 1) / queue.length) * 100);
 
   const cloze = useMemo(() => {
     if (!current || current.mode !== "cloze") return null;
@@ -504,33 +537,41 @@ export default function App() {
               <LogoMark className="logo-mark logo-mark-brand" />
               <h1 className="brand-word">Seeded</h1>
             </div>
-            <span className="kjv-tag">KJV</span>
+            <span className="version-caption">King James Version</span>
           </div>
 
           <section className="hero">
             <h2>Planting Scripture in the heart</h2>
             <p>
-              Learn the words and the address to each verse — until it is
-              planted and written on your heart, so you can quote each verse
-              and its address without looking it up.
+              Learn each verse’s words and address — until they’re written on
+              your heart and you can quote both without looking them up.
             </p>
           </section>
 
           <div className="summary">
             <div className="summary-main">
-              <p className="label">Ready now</p>
-              <p className="big">{stats.due}</p>
+              <p className="label">Today’s handful</p>
+              <p className="big">{stats.handful}</p>
               <p className="sub">
-                {stats.due === 0
-                  ? "Nothing due — open a deck below."
-                  : "Verses waiting in today’s handful"}
+                {stats.handful === 0
+                  ? "Nothing due — open a deck below to practice."
+                  : stats.handful === 1
+                    ? "One verse in this sitting"
+                    : `Up to ${SESSION_SIZE} verses this sitting`}
               </p>
             </div>
             <div className="summary-side">
               <p className="label">Progress</p>
               <div className="row">
-                <span className="sub">In memory</span>
-                <strong>{stats.seeded}</strong>
+                <span className="sub">Rooted</span>
+                <strong>{stats.rooted}</strong>
+              </div>
+              {stats.rooted === 0 ? (
+                <p className="empty-hint">None rooted yet — plant your first.</p>
+              ) : null}
+              <div className="row">
+                <span className="sub">In library</span>
+                <strong>{stats.total}</strong>
               </div>
               <div className="row">
                 <span className="sub">Started</span>
@@ -546,37 +587,46 @@ export default function App() {
               type="button"
               className="btn-primary"
               onClick={() => startSession()}
+              disabled={stats.handful === 0}
             >
               {stats.introduced === 0
                 ? "Start your first handful"
-                : "Continue today’s handful"}
+                : stats.handful === 0
+                  ? "Nothing due right now"
+                  : `Continue today’s handful · ${stats.handful}`}
             </button>
           </div>
 
-          <div className="how">
-            <p className="label">How it works</p>
-            <ol>
-              <li>
-                <strong>Plant</strong> a verse — read it once.
-              </li>
-              <li>
-                <strong>Practice</strong> with short drills (blanks, order,
-                typing, listening).
-              </li>
-              <li>
-                <strong>Root it</strong> — the wording and the
-                book/chapter/verse.
-              </li>
-            </ol>
-          </div>
+          {stats.introduced === 0 ? (
+            <div className="how">
+              <p className="label">How it works</p>
+              <ol>
+                <li>
+                  <strong>Plant</strong> a verse — read it once.
+                </li>
+                <li>
+                  <strong>Practice</strong> with short drills (blanks, order,
+                  typing, listening).
+                </li>
+                <li>
+                  <strong>Root it</strong> — the wording and the
+                  book/chapter/verse.
+                </li>
+              </ol>
+            </div>
+          ) : null}
 
           <p className="section-head">Decks</p>
           <div className="deck-list">
-            {DECKS.map((deck) => {
+            {sortedDecks.map((deck) => {
               const verses = versesInDeck(deck.id);
-              const seeded = verses.filter((v) =>
+              const rooted = verses.filter((v) =>
                 isSeeded(progress[v.id]),
               ).length;
+              const pct =
+                verses.length === 0
+                  ? 0
+                  : Math.round((rooted / verses.length) * 100);
               return (
                 <button
                   key={deck.id}
@@ -584,15 +634,18 @@ export default function App() {
                   className="deck-item"
                   onClick={() => startSession(deck.id)}
                 >
-                  <div>
+                  <div className="deck-item-main">
                     <h3>{deck.name}</h3>
                     <p>{deck.blurb}</p>
+                    <div className="deck-bar" aria-hidden="true">
+                      <span style={{ width: `${pct}%` }} />
+                    </div>
                   </div>
                   <div className="deck-meta">
                     <strong>
-                      {seeded}/{verses.length}
+                      {rooted} of {verses.length}
                     </strong>
-                    seeded
+                    rooted
                   </div>
                 </button>
               );
@@ -618,7 +671,9 @@ export default function App() {
               ← Home
             </button>
             <div className="session-count">
-              {index + 1} / {queue.length}
+              Today’s handful · {queue.length}{" "}
+              {queue.length === 1 ? "verse" : "verses"} · {index + 1}/
+              {queue.length}
             </div>
           </div>
           <div className="track" aria-hidden="true">
@@ -627,8 +682,10 @@ export default function App() {
 
           <div className="drill-card">
             <div className="drill-meta">
-              <span className="chip">{copy.title}</span>
-              <span className="chip quiet">{skillLabel(current.skill)}</span>
+              <span className="chip">
+                {phaseChip(current.mode, current.skill)}
+              </span>
+              <span className="chip quiet">{copy.drill}</span>
             </div>
             <p className="instruction">{copy.doThis}</p>
 
