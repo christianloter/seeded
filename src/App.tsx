@@ -564,7 +564,7 @@ export default function App() {
                 typing, listening).
               </li>
               <li>
-                <strong>Root both</strong> — the wording and the
+                <strong>Root it</strong> — the wording and the
                 book/chapter/verse.
               </li>
             </ol>
