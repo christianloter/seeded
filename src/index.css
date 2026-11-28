@@ -93,6 +93,11 @@ button:disabled {
   flex-shrink: 0;
 }
 
+.logo-mark-sm {
+  width: 36px;
+  height: 36px;
+}
+
 .brand-word {
   font-family: var(--font-verse);
   font-weight: 700;
@@ -116,6 +121,28 @@ button:disabled {
 .hero {
   margin-bottom: 28px;
   animation: rise 0.55s ease 0.04s both;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(78vw, 320px);
+  margin: 4px 0 22px;
+}
+
+.hero-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 36px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  background: var(--surface);
 }
 
 .hero h2 {
@@ -125,11 +152,11 @@ button:disabled {
   letter-spacing: -0.03em;
   line-height: 1.15;
   margin: 0 0 10px;
-  max-width: 14ch;
+  max-width: 16ch;
 }
 
 .hero p {
-  margin: 0;
+  margin: 0 auto;
   color: var(--ink-soft);
   font-size: 1.02rem;
   max-width: 36ch;

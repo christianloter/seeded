@@ -501,13 +501,22 @@ export default function App() {
         <>
           <div className="topbar">
             <div className="brand-lockup">
-              <LogoMark />
+              <LogoMark className="logo-mark logo-mark-sm" />
               <h1 className="brand-word">Seeded</h1>
             </div>
             <span className="kjv-tag">KJV</span>
           </div>
 
           <section className="hero">
+            <div className="hero-visual">
+              <img
+                className="hero-image"
+                src="/seeded-icon.png"
+                alt=""
+                width={512}
+                height={512}
+              />
+            </div>
             <h2>Scripture in the heart</h2>
             <p>
               Learn the words and the address — until you can quote without
