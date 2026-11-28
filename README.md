@@ -4,6 +4,17 @@
 
 A production website and CMS for a personal Christian ministry: devotionals, Scripture studies, journal reflections, and resources—designed as a long-term editorial home, not a personal brand.
 
+## Architecture decisions
+
+| Choice | Why |
+| --- | --- |
+| Next.js App Router + TypeScript | Long-term maintainability, SSR/SEO, single codebase for public site + admin |
+| Postgres (+ PGlite locally) | Real durable content storage; Cursor Apps can provision Postgres; local zero-setup via PGlite on disk |
+| TipTap | Comfortable long-form editing with headings, quotes, Scripture callouts, images, links |
+| DB-stored media (base64) | Keeps images/PDFs exportable with site backups—no proprietary lock-in |
+| Password admin sessions (JWT + hashed password) | Private CMS without exposing publishing APIs publicly |
+| Collections → Markdown/DOCX | Supports multi-year book development without copy-paste |
+
 ## Stack
 
 - **Next.js** (App Router) + TypeScript + Tailwind CSS
