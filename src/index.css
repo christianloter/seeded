@@ -54,10 +54,15 @@ input,
 textarea,
 select {
   font: inherit;
+  color: inherit;
 }
 
 button {
   cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--ink);
+  -webkit-tap-highlight-color: rgba(47, 93, 50, 0.12);
 }
 
 button:disabled {
@@ -302,12 +307,21 @@ button:disabled {
   border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--surface);
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  color: var(--ink);
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
 }
 
-.deck-item:hover {
+.deck-item:hover,
+.deck-item:focus-visible {
   border-color: rgba(47, 93, 50, 0.35);
-  transform: translateY(-1px);
+  background: #fffcf7;
+  outline: none;
+}
+
+.deck-item:active {
+  background: var(--surface-2);
+  border-color: rgba(47, 93, 50, 0.28);
+  transform: none;
 }
 
 .deck-item-main {
@@ -319,6 +333,7 @@ button:disabled {
   font-family: var(--font-verse);
   font-size: 1.2rem;
   font-weight: 600;
+  color: var(--ink);
 }
 
 .deck-item p {
