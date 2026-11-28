@@ -508,10 +508,11 @@ export default function App() {
           </div>
 
           <section className="hero">
-            <h2>Scripture in the heart</h2>
+            <h2>Planting Scripture in the heart</h2>
             <p>
-              Learn the words and the address — until you can quote without
-              looking it up.
+              Learn the words and the address to each verse — until it is
+              planted and written on your heart, so you can quote each verse
+              and its address without looking it up.
             </p>
           </section>
 
