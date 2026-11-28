@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   },
   description:
     "Less of me. More of Him. A ministry of devotionals, Scripture studies, and resources rooted in John 3:30.",
+  icons: {
+    icon: "/favicon.svg",
+  },
   openGraph: {
     type: "website",
     siteName: "The Decrease.",
